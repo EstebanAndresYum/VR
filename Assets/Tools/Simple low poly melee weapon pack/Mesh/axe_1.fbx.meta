@@ -8,12 +8,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: weaponsmat
-    second: {fileID: 2100000, guid: 58eac9c54f54a284c9b9dda288a95aaf, type: 2}
+    second: {fileID: 2100000, guid: f0a3bdc59e3ffb64f983b0873822dcf2, type: 2}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: weaponstexture
-    second: {fileID: 2800000, guid: 79d504267b04c2e46833cf9aa6741266, type: 3}
+    second: {fileID: 2800000, guid: 0030a4ee1d164f54ea9547a9bd9f5df8, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

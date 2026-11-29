@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 6bb0e25e796097f4db63552b5047037d
+guid: 0131b77d436153840a14a93a3978d170
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: weaponsmat
-    second: {fileID: 2100000, guid: 58eac9c54f54a284c9b9dda288a95aaf, type: 2}
+    second: {fileID: 2100000, guid: f0a3bdc59e3ffb64f983b0873822dcf2, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
