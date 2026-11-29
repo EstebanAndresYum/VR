@@ -68,6 +68,7 @@ namespace VR.CrowbarPuzzle
         public float TotalScore => totalScore;
         public float HoldProgress => requiredHoldSeconds <= 0f ? 1f : Mathf.Clamp01(holdSeconds / requiredHoldSeconds);
         public bool IsCompleted => isCompleted;
+        public UnityEvent Completed => completed;
 
         public void Configure(
             Camera viewpointCamera,

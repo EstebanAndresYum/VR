@@ -265,17 +265,15 @@ namespace VR.DualDialHapticPuzzle.Editor
 
         private static void AddSceneToBuildSettings(string scenePath)
         {
-            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            int existingIndex = scenes.FindIndex(existing => existing.path == scenePath);
+            if (existingIndex >= 0)
             {
-                new EditorBuildSettingsScene(scenePath, true)
-            };
-
-            foreach (EditorBuildSettingsScene existing in EditorBuildSettings.scenes)
+                scenes[existingIndex] = new EditorBuildSettingsScene(scenePath, true);
+            }
+            else
             {
-                if (existing.path != scenePath)
-                {
-                    scenes.Add(existing);
-                }
+                scenes.Add(new EditorBuildSettingsScene(scenePath, true));
             }
 
             EditorBuildSettings.scenes = scenes.ToArray();

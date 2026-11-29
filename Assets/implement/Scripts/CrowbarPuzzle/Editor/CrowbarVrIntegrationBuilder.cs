@@ -118,6 +118,11 @@ namespace VR.CrowbarPuzzle.Editor
             hmdCameraProperty.objectReferenceValue = hmdCamera;
             serializedPuzzle.ApplyModifiedPropertiesWithoutUndo();
 
+            if (puzzle.GetComponent<CrowbarSceneProgression>() == null)
+            {
+                puzzle.gameObject.AddComponent<CrowbarSceneProgression>();
+            }
+
             EditorUtility.SetDirty(puzzle);
             EditorUtility.SetDirty(cameraRig);
             EditorUtility.SetDirty(interactionRig);
@@ -128,10 +133,9 @@ namespace VR.CrowbarPuzzle.Editor
                 throw new System.InvalidOperationException($"Could not save '{VrScenePath}'.");
             }
 
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(VrScenePath, true)
-            };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(VrScenePath, true) }
+                .Concat(EditorBuildSettings.scenes.Where(existing => existing.path != VrScenePath))
+                .ToArray();
             AssetDatabase.SaveAssets();
 
             Selection.activeGameObject = cameraRig;
