@@ -1,10 +1,11 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 
 namespace VR.DualDialHapticPuzzle
 {
     /// <summary>
-    /// Gives each dial an independent proximity pulse and completes when both are aligned.
+    /// Sustains independent angle-dependent vibration while each handle is held.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DualDialPuzzleManager : MonoBehaviour
@@ -17,18 +18,16 @@ namespace VR.DualDialHapticPuzzle
         [SerializeField, Range(0.5f, 20f)] private float angleTolerance = 6f;
         [SerializeField, Min(0f)] private float requiredHoldSeconds = 1f;
 
-        [Header("Proximity haptics")]
-        [SerializeField, Min(0.01f)] private float pulseDuration = 0.06f;
-        [SerializeField, Min(0f)] private float farPulseInterval = 0.9f;
-        [SerializeField, Min(0f)] private float nearPulseInterval = 0.12f;
-        [SerializeField, Range(0f, 1f)] private float farPulseIntensity = 0.16f;
-        [SerializeField, Range(0f, 1f)] private float nearPulseIntensity = 0.8f;
+        [Header("Continuous haptics while held")]
+        [FormerlySerializedAs("farPulseIntensity")]
+        [SerializeField, Range(0f, 1f)] private float baselineIntensity = 0.16f;
+        [FormerlySerializedAs("nearPulseIntensity")]
+        [SerializeField, Range(0f, 1f)] private float targetIntensity = 0.8f;
+        [SerializeField, Min(1f)] private float intensityFalloffDegrees = 90f;
 
         [Header("Events")]
         [SerializeField] private UnityEvent puzzleCompleted = new UnityEvent();
 
-        private float leftPulseTimer;
-        private float rightPulseTimer;
         private float alignedTimer;
         private bool isCompleted;
 
@@ -36,10 +35,15 @@ namespace VR.DualDialHapticPuzzle
         public float LeftError => leftDial == null ? 180f : Mathf.Abs(leftDial.CurrentAngle - leftTargetAngle);
         public float RightError => rightDial == null ? 180f : Mathf.Abs(rightDial.CurrentAngle - rightTargetAngle);
 
-        private void Update()
+        public float HoldProgress => isCompleted ? 1f :
+            (requiredHoldSeconds <= 0f ? 0f : Mathf.Clamp01(alignedTimer / requiredHoldSeconds));
+
+        private void LateUpdate()
         {
             if (isCompleted || leftDial == null || rightDial == null)
             {
+                if (leftDial != null) leftDial.StopHaptics();
+                if (rightDial != null) rightDial.StopHaptics();
                 return;
             }
 
@@ -48,10 +52,14 @@ namespace VR.DualDialHapticPuzzle
             leftDial.SetTargetFeedback(leftError, angleTolerance);
             rightDial.SetTargetFeedback(rightError, angleTolerance);
 
-            UpdateProximityPulse(leftDial, leftError, ref leftPulseTimer);
-            UpdateProximityPulse(rightDial, rightError, ref rightPulseTimer);
+            leftDial.SetContinuousHaptic(DialPuzzleMath.GetHapticIntensity(
+                leftError, angleTolerance, intensityFalloffDegrees, baselineIntensity, targetIntensity));
+            rightDial.SetContinuousHaptic(DialPuzzleMath.GetHapticIntensity(
+                rightError, angleTolerance, intensityFalloffDegrees, baselineIntensity, targetIntensity));
 
-            if (leftError <= angleTolerance && rightError <= angleTolerance)
+            if (leftDial.isActiveAndEnabled && rightDial.isActiveAndEnabled &&
+                leftDial.IsTracked && rightDial.IsTracked &&
+                leftError <= angleTolerance && rightError <= angleTolerance)
             {
                 alignedTimer += Time.deltaTime;
                 if (alignedTimer >= requiredHoldSeconds)
@@ -69,32 +77,30 @@ namespace VR.DualDialHapticPuzzle
         {
             isCompleted = false;
             alignedTimer = 0f;
-            leftPulseTimer = 0f;
-            rightPulseTimer = 0f;
-            if (leftDial != null) leftDial.ResetAngle();
-            if (rightDial != null) rightDial.ResetAngle();
+            if (leftDial != null)
+            {
+                leftDial.SetInteractionEnabled(true);
+                leftDial.ResetAngle();
+            }
+            if (rightDial != null)
+            {
+                rightDial.SetInteractionEnabled(true);
+                rightDial.ResetAngle();
+            }
         }
 
-        private void UpdateProximityPulse(DialInteraction dial, float error, ref float timer)
+        private void OnDisable()
         {
-            timer -= Time.deltaTime;
-            if (timer > 0f)
-            {
-                return;
-            }
-
-            float proximity = 1f - Mathf.Clamp01(error / 90f);
-            float interval = Mathf.Lerp(farPulseInterval, nearPulseInterval, proximity);
-            float intensity = Mathf.Lerp(farPulseIntensity, nearPulseIntensity, proximity);
-            timer = Mathf.Max(0.01f, interval);
-            dial.Pulse(intensity, pulseDuration);
+            if (leftDial != null) leftDial.StopHaptics();
+            if (rightDial != null) rightDial.StopHaptics();
+            alignedTimer = 0f;
         }
 
         private void CompletePuzzle()
         {
             isCompleted = true;
-            leftDial.Pulse(nearPulseIntensity, 0.18f);
-            rightDial.Pulse(nearPulseIntensity, 0.18f);
+            leftDial.SetInteractionEnabled(false);
+            rightDial.SetInteractionEnabled(false);
             puzzleCompleted.Invoke();
             Debug.Log("양손 다이얼 햅틱 퍼즐 완료", this);
         }
